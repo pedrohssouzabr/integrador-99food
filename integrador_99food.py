@@ -324,7 +324,7 @@ class Integrador99Food:
                 f"Empresa encontrada:\n{self.nome_empresa}"
             )
 
-            self.tela_configuracao()
+            self.tela_escolha_integracao()
 
         except Exception as erro:
 
@@ -339,6 +339,73 @@ class Integrador99Food:
                 "Não foi possível conectar ao banco.\n\n"
                 f"Erro:\n{erro}"
             )
+
+
+    # tela de escolha da integração
+
+    def tela_escolha_integracao(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Escolha a integração",
+            font=("Arial", 20, "bold")
+        )
+
+        titulo.pack(pady=30)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(pady=10)
+
+        botao_99food = tk.Button(
+            frame, 
+            text="99Food",
+            width=25,
+            height=2,
+            command=self.tela_configuracao
+        )
+
+        botao_99food.pack(pady=8)
+
+        botao_cardapioweb = tk.Button(
+            frame, 
+            text="CardapioWeb",
+            width=25, 
+            height=2,
+            command=self.integracao_nao_implementada
+        )
+
+        botao_cardapioweb.pack(pady=8)
+
+        botao_ifood = tk.Button(
+            frame, 
+            text="iFood",
+            width=25,
+            height=2,
+            command=self.integracao_nao_implementada
+        )
+
+        botao_ifood.pack(pady=8)
+
+        botao_neemo = tk.Button(
+            frame, 
+            text="Neemo",
+            width=25,
+            height=2,
+            command=self.integracao_nao_implementada
+        )
+
+        botao_neemo.pack(pady=8)
+
+    # integrações ainda não implementadas
+
+    def integracao_nao_implementada(self):
+        messagebox.showinfo(
+            "Em breve",
+            "Essa integração ainda não foi implementada."
+        )
 
     # ==========================================================
     # TELA DE CONFIGURAÇÃO DA LOJA
@@ -456,6 +523,16 @@ class Integrador99Food:
         )
 
         botao.pack(pady=35)
+
+        botao_voltar = tk.Button(
+            self.root,
+            text="Voltar",
+            width=25, 
+            height=2,
+            command=self.tela_escolha_integracao
+        )
+
+        botao_voltar.pack(pady=10)
 
     # ==========================================================
     # BUSCAR PRÓXIMO ID
