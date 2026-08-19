@@ -355,6 +355,15 @@ class Integrador99Food:
 
         titulo.pack(pady=30)
 
+        label_empresa = tk.Label(
+            self.root,
+            text=f"Conectado: {self.nome_empresa}",
+            font=("Arial", 10),
+            fg="gray"
+        )
+
+        label_empresa.pack(pady=(0, 15))
+
         frame = tk.Frame(self.root)
 
         frame.pack(pady=10)
@@ -371,30 +380,30 @@ class Integrador99Food:
 
         botao_cardapioweb = tk.Button(
             frame, 
-            text="CardapioWeb",
+            text="CardapioWeb (em breve)",
             width=25, 
             height=2,
-            command=self.integracao_nao_implementada
+            state="disabled"
         )
 
         botao_cardapioweb.pack(pady=8)
 
         botao_ifood = tk.Button(
             frame, 
-            text="iFood",
+            text="iFood (em breve)",
             width=25,
             height=2,
-            command=self.integracao_nao_implementada
+            state="disabled"
         )
 
         botao_ifood.pack(pady=8)
 
         botao_neemo = tk.Button(
             frame, 
-            text="Neemo",
+            text="Neemo (em breve)",
             width=25,
             height=2,
-            command=self.integracao_nao_implementada
+            state="disabled"
         )
 
         botao_neemo.pack(pady=8)
@@ -514,25 +523,37 @@ class Integrador99Food:
         # BOTÃO
         # ------------------------------------------------------
 
-        botao = tk.Button(
-            self.root,
-            text="CONTINUAR",
-            width=25,
-            height=2,
-            command=self.preparar_insert
-        )
 
-        botao.pack(pady=35)
+        frame_botoes = tk.Frame(self.root)
+
+        frame_botoes.pack(pady=20)
 
         botao_voltar = tk.Button(
-            self.root,
-            text="Voltar",
-            width=25, 
+            frame_botoes,
+            text="← Voltar",
+            width=18,
             height=2,
             command=self.tela_escolha_integracao
         )
 
-        botao_voltar.pack(pady=10)
+        botao_voltar.pack(
+            side="left",
+            padx=10
+        )
+
+        botao = tk.Button(
+            frame_botoes,
+            text="Continuar",
+            width=18,
+            height=2,
+            command=self.preparar_insert
+        )
+
+        botao.pack(
+            side="left",
+            padx=10
+        )
+
 
     # ==========================================================
     # BUSCAR PRÓXIMO ID
