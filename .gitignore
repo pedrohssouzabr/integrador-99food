@@ -1,0 +1,28 @@
+# Credenciais / dados sensíveis - NUNCA versionar
+config/credenciais_99food.ini
+*.env
+.env
+
+# Scripts SQL - contêm estrutura do banco (tabelas/colunas),
+# não devem ser expostos publicamente no repositório
+scripts/*.sql
+
+# Artefatos de build (PyInstaller) - não precisam ir para o Git
+build/
+dist/
+*.spec.bak
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Ambientes virtuais
+venv/
+.venv/
+
+# Arquivos de IDE/SO
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

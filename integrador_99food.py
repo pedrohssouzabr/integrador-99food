@@ -1,0 +1,1259 @@
+import tkinter as tk
+from tkinter import messagebox
+import fdb
+import os
+import sys
+import configparser
+
+
+class Integrador99Food:
+
+    def __init__(self, root):
+
+        self.root = root
+
+        self.root.title("Integrador 99Food")
+        self.root.geometry("650x520")
+        self.root.resizable(False, False)
+
+        self.conexao = None
+        self.nome_empresa = ""
+        self.novo_id = None
+
+        # Fechar a conexão ao fechar o programa
+        self.root.protocol(
+            "WM_DELETE_WINDOW",
+            self.fechar_programa
+        )
+
+        self.criar_tela_conexao()
+
+    # ==========================================================
+    # DIRETÓRIO DO PROGRAMA
+    # ==========================================================
+
+    def diretorio_programa(self):
+
+        if getattr(sys, "frozen", False):
+
+            # Quando estiver rodando como EXE
+            return os.path.dirname(
+                sys.executable
+            )
+
+        else:
+
+            # Quando estiver rodando como .py
+            return os.path.dirname(
+                os.path.abspath(__file__)
+            )
+
+    # ==========================================================
+    # CARREGAR CREDENCIAIS (fora do repositório / não versionado)
+    # ==========================================================
+
+    def carregar_credenciais_99food(self):
+
+        diretorio = self.diretorio_programa()
+
+        caminho_ini = os.path.join(
+            diretorio,
+            "config",
+            "credenciais_99food.ini"
+        )
+
+        if not os.path.isfile(caminho_ini):
+
+            raise Exception(
+                "Arquivo de credenciais não encontrado:\n"
+                f"{caminho_ini}\n\n"
+                "Copie 'config/credenciais_99food.example.ini' para "
+                "'config/credenciais_99food.ini' e preencha com os "
+                "valores reais (esse arquivo não deve ser commitado "
+                "no Git)."
+            )
+
+        config = configparser.ConfigParser()
+        config.read(caminho_ini, encoding="utf-8")
+
+        try:
+            secao = config["99FOOD"]
+
+            return {
+                "AUTH": secao["auth"],
+                "EXPIRA_AUTH": secao["expira_auth"],
+                "CLIENT_ID": secao["client_id"],
+                "CLIENT_SECRET": secao["client_secret"],
+                "WEBHOOK": secao["webhook"],
+            }
+
+        except KeyError as chave_faltando:
+
+            raise Exception(
+                "O arquivo credenciais_99food.ini está incompleto.\n"
+                f"Chave faltando: {chave_faltando}"
+            )
+
+    # ==========================================================
+    # FECHAR PROGRAMA
+    # ==========================================================
+
+    def fechar_programa(self):
+
+        try:
+
+            if self.conexao:
+                self.conexao.close()
+
+        except Exception:
+            pass
+
+        self.root.destroy()
+
+    # ==========================================================
+    # LIMPAR TELA
+    # ==========================================================
+
+    def limpar_tela(self):
+
+        for widget in self.root.winfo_children():
+            widget.destroy()
+
+    # ==========================================================
+    # TELA DE CONEXÃO
+    # ==========================================================
+
+    def criar_tela_conexao(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Integração 99Food",
+            font=("Arial", 20, "bold")
+        )
+
+        titulo.pack(pady=25)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(
+            padx=40,
+            fill="x"
+        )
+
+        # ------------------------------------------------------
+        # BANCO
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Caminho do banco Firebird:"
+        ).grid(
+            row=0,
+            column=0,
+            sticky="w",
+            pady=5
+        )
+
+        self.entry_banco = tk.Entry(
+            frame,
+            width=65
+        )
+
+        self.entry_banco.grid(
+            row=1,
+            column=0,
+            sticky="we"
+        )
+
+        self.entry_banco.insert(
+            0,
+            r"C:\GOURMET\DADOS\GOURMET.FDB"
+        )
+
+        # ------------------------------------------------------
+        # USUÁRIO
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Usuário:"
+        ).grid(
+            row=2,
+            column=0,
+            sticky="w",
+            pady=(15, 5)
+        )
+
+        self.entry_usuario = tk.Entry(
+            frame,
+            width=65
+        )
+
+        self.entry_usuario.grid(
+            row=3,
+            column=0,
+            sticky="we"
+        )
+
+        self.entry_usuario.insert(
+            0,
+            "SYSDBA"
+        )
+
+        # ------------------------------------------------------
+        # SENHA
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Senha:"
+        ).grid(
+            row=4,
+            column=0,
+            sticky="w",
+            pady=(15, 5)
+        )
+
+        self.entry_senha = tk.Entry(
+            frame,
+            width=65,
+            show="*"
+        )
+
+        self.entry_senha.grid(
+            row=5,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # BOTÃO
+        # ------------------------------------------------------
+
+        botao = tk.Button(
+            self.root,
+            text="TESTAR CONEXÃO",
+            width=25,
+            height=2,
+            command=self.testar_conexao
+        )
+
+        botao.pack(pady=30)
+
+        self.label_status = tk.Label(
+            self.root,
+            text="Aguardando conexão...",
+            font=("Arial", 10)
+        )
+
+        self.label_status.pack()
+
+    # ==========================================================
+    # CONECTAR AO FIREBIRD
+    # ==========================================================
+
+    def testar_conexao(self):
+
+        banco = self.entry_banco.get().strip()
+        usuario = self.entry_usuario.get().strip()
+        senha = self.entry_senha.get()
+
+        if not banco:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o caminho do banco de dados."
+            )
+
+            return
+
+        if not usuario:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o usuário do Firebird."
+            )
+
+            return
+
+        try:
+
+            self.label_status.config(
+                text="Conectando..."
+            )
+
+            self.root.update()
+
+            self.conexao = fdb.connect(
+                dsn=banco,
+                user=usuario,
+                password=senha,
+                charset="WIN1252"
+            )
+
+            cursor = self.conexao.cursor()
+
+            cursor.execute("""
+                SELECT EMPDESCR
+                FROM EMPRESAS
+            """)
+
+            resultado = cursor.fetchone()
+
+            cursor.close()
+
+            if resultado and resultado[0] is not None:
+
+                self.nome_empresa = str(
+                    resultado[0]
+                ).strip()
+
+            else:
+
+                self.nome_empresa = ""
+
+            self.label_status.config(
+                text="Conectado com sucesso!"
+            )
+
+            messagebox.showinfo(
+                "Conexão realizada",
+                "Banco conectado com sucesso!\n\n"
+                f"Empresa encontrada:\n{self.nome_empresa}"
+            )
+
+            self.tela_configuracao()
+
+        except Exception as erro:
+
+            self.conexao = None
+
+            self.label_status.config(
+                text="Falha na conexão."
+            )
+
+            messagebox.showerror(
+                "Erro de conexão",
+                "Não foi possível conectar ao banco.\n\n"
+                f"Erro:\n{erro}"
+            )
+
+    # ==========================================================
+    # TELA DE CONFIGURAÇÃO DA LOJA
+    # ==========================================================
+
+    def tela_configuracao(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Configuração da Loja 99Food",
+            font=("Arial", 18, "bold")
+        )
+
+        titulo.pack(pady=25)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(
+            padx=40,
+            fill="x"
+        )
+
+        # ------------------------------------------------------
+        # NOME DA LOJA
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Nome da loja:"
+        ).grid(
+            row=0,
+            column=0,
+            sticky="w",
+            pady=5
+        )
+
+        self.entry_loja = tk.Entry(
+            frame,
+            width=65
+        )
+
+        self.entry_loja.grid(
+            row=1,
+            column=0,
+            sticky="we"
+        )
+
+        self.entry_loja.insert(
+            0,
+            f"{self.nome_empresa} 99FOOD"
+        )
+
+        # ------------------------------------------------------
+        # FUNCIONÁRIO
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Código do funcionário:"
+        ).grid(
+            row=2,
+            column=0,
+            sticky="w",
+            pady=(20, 5)
+        )
+
+        self.entry_funcionario = tk.Entry(
+            frame,
+            width=65
+        )
+
+        self.entry_funcionario.grid(
+            row=3,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # FORNECEDOR
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="ID do fornecedor:"
+        ).grid(
+            row=4,
+            column=0,
+            sticky="w",
+            pady=(20, 5)
+        )
+
+        self.entry_fornecedor = tk.Entry(
+            frame,
+            width=65
+        )
+
+        self.entry_fornecedor.grid(
+            row=5,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # BOTÃO
+        # ------------------------------------------------------
+
+        botao = tk.Button(
+            self.root,
+            text="CONTINUAR",
+            width=25,
+            height=2,
+            command=self.preparar_insert
+        )
+
+        botao.pack(pady=35)
+
+    # ==========================================================
+    # BUSCAR PRÓXIMO ID
+    # ==========================================================
+
+    def buscar_proximo_id(self):
+
+        cursor = self.conexao.cursor()
+
+        try:
+
+            cursor.execute("""
+                SELECT MAX(ID)
+                FROM CONFIG_PEDIDOSWEB
+            """)
+
+            resultado = cursor.fetchone()
+
+            if not resultado or resultado[0] is None:
+
+                return 1
+
+            return int(resultado[0]) + 1
+
+        finally:
+
+            cursor.close()
+
+    # ==========================================================
+    # ESCAPAR APOSTROFE PARA SQL
+    # ==========================================================
+
+    def escapar_sql(self, texto):
+
+        return str(texto).replace(
+            "'",
+            "''"
+        )
+
+    # ==========================================================
+    # PREPARAR INSERT DA CONFIGURAÇÃO
+    # ==========================================================
+
+    def preparar_insert(self):
+
+        nome_loja = self.entry_loja.get().strip()
+        funcionario = self.entry_funcionario.get().strip()
+        fornecedor = self.entry_fornecedor.get().strip()
+
+        # ------------------------------------------------------
+        # VALIDAR
+        # ------------------------------------------------------
+
+        if not nome_loja:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o nome da loja."
+            )
+
+            return
+
+        if not funcionario:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o código do funcionário."
+            )
+
+            return
+
+        if not fornecedor:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o ID do fornecedor."
+            )
+
+            return
+
+        # ------------------------------------------------------
+        # VERIFICAR SQL
+        # ------------------------------------------------------
+
+        diretorio = self.diretorio_programa()
+
+        caminho_sql = os.path.join(
+            diretorio,
+            "scripts",
+            "config_99food.sql"
+        )
+
+        if not os.path.isfile(caminho_sql):
+
+            messagebox.showerror(
+                "Arquivo não encontrado",
+                "O arquivo config_99food.sql não foi encontrado.\n\n"
+                f"Local esperado:\n{caminho_sql}"
+            )
+
+            return
+
+        try:
+
+            self.novo_id = self.buscar_proximo_id()
+
+            mensagem = (
+                "Confira os dados antes de continuar:\n\n"
+
+                f"ID da configuração: {self.novo_id}\n\n"
+                f"Nome da loja: {nome_loja}\n"
+                f"Funcionário: {funcionario}\n"
+                f"ID fornecedor: {fornecedor}\n\n"
+
+                "Deseja criar a configuração?"
+            )
+
+            resposta = messagebox.askyesno(
+                "Confirmar configuração",
+                mensagem
+            )
+
+            if resposta:
+
+                self.executar_script_config()
+
+        except Exception as erro:
+
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível preparar a configuração.\n\n"
+                f"Erro:\n{erro}"
+            )
+
+    # ==========================================================
+    # EXECUTAR CONFIG_99FOOD.SQL
+    # ==========================================================
+
+    def executar_script_config(self):
+
+        cursor = None
+
+        try:
+
+            diretorio = self.diretorio_programa()
+
+            caminho_sql = os.path.join(
+                diretorio,
+                "scripts",
+                "config_99food.sql"
+            )
+
+            # --------------------------------------------------
+            # LER ARQUIVO
+            # --------------------------------------------------
+
+            with open(
+                caminho_sql,
+                "r",
+                encoding="utf-8"
+            ) as arquivo:
+
+                sql = arquivo.read()
+
+            # --------------------------------------------------
+            # CREDENCIAIS (arquivo local, fora do Git)
+            # --------------------------------------------------
+
+            credenciais = self.carregar_credenciais_99food()
+
+            for chave, valor in credenciais.items():
+
+                sql = sql.replace(
+                    "{{" + chave + "}}",
+                    self.escapar_sql(valor)
+                )
+
+            # --------------------------------------------------
+            # DADOS
+            # --------------------------------------------------
+
+            nome_loja = self.escapar_sql(
+                self.entry_loja.get().strip()
+            )
+
+            funcionario = self.escapar_sql(
+                self.entry_funcionario.get().strip()
+            )
+
+            fornecedor = self.escapar_sql(
+                self.entry_fornecedor.get().strip()
+            )
+
+            # --------------------------------------------------
+            # SUBSTITUIR MARCADORES
+            # --------------------------------------------------
+
+            sql = sql.replace(
+                "{{ID}}",
+                str(self.novo_id)
+            )
+
+            sql = sql.replace(
+                "{{FUNC_WEB}}",
+                funcionario
+            )
+
+            sql = sql.replace(
+                "{{IDFORNECEDOR}}",
+                fornecedor
+            )
+
+            sql = sql.replace(
+                "{{NOME_LOJA_WEB}}",
+                nome_loja
+            )
+
+            # --------------------------------------------------
+            # VERIFICAR SE SOBROU MARCADOR
+            # --------------------------------------------------
+
+            marcadores = [
+                "{{ID}}",
+                "{{FUNC_WEB}}",
+                "{{IDFORNECEDOR}}",
+                "{{NOME_LOJA_WEB}}",
+                "{{AUTH}}",
+                "{{EXPIRA_AUTH}}",
+                "{{CLIENT_ID}}",
+                "{{CLIENT_SECRET}}",
+                "{{WEBHOOK}}"
+            ]
+
+            for marcador in marcadores:
+
+                if marcador in sql:
+
+                    raise Exception(
+                        f"O marcador {marcador} "
+                        "não foi substituído."
+                    )
+
+            # --------------------------------------------------
+            # EXECUTAR
+            # --------------------------------------------------
+
+            cursor = self.conexao.cursor()
+
+            cursor.execute(sql)
+
+            # --------------------------------------------------
+            # COMMIT
+            # --------------------------------------------------
+
+            self.conexao.commit()
+
+            cursor.close()
+            cursor = None
+
+            # --------------------------------------------------
+            # SUCESSO
+            # --------------------------------------------------
+
+            messagebox.showinfo(
+                "Sucesso",
+                "Configuração 99Food criada com sucesso!\n\n"
+                f"ID: {self.novo_id}\n"
+                f"Loja: {self.entry_loja.get().strip()}\n\n"
+                "Agora vamos configurar os pagamentos."
+            )
+
+            self.nome_loja_configurada = self.entry_loja.get().strip()
+
+            self.tela_pagamentos()
+
+        except Exception as erro:
+
+            # --------------------------------------------------
+            # ROLLBACK
+            # --------------------------------------------------
+
+            try:
+
+                self.conexao.rollback()
+
+            except Exception:
+                pass
+
+            if cursor:
+
+                try:
+                    cursor.close()
+
+                except Exception:
+                    pass
+
+            messagebox.showerror(
+                "Erro ao criar configuração",
+                "O INSERT não foi realizado.\n\n"
+                "A transação foi cancelada.\n\n"
+                f"Erro:\n{erro}"
+            )
+
+    # ==========================================================
+    # TELA DOS PAGAMENTOS
+    # ==========================================================
+
+    def tela_pagamentos(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Configuração dos Pagamentos 99Food",
+            font=("Arial", 18, "bold")
+        )
+
+        titulo.pack(pady=18)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(
+            padx=40,
+            fill="x"
+        )
+
+        # ------------------------------------------------------
+        # CARTÃO OFFLINE
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento cartão offline:"
+        ).grid(
+            row=0,
+            column=0,
+            sticky="w",
+            pady=2
+        )
+
+        self.entry_cartao_offline = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_cartao_offline.grid(
+            row=1,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # DINHEIRO
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento dinheiro loja:"
+        ).grid(
+            row=2,
+            column=0,
+            sticky="w",
+            pady=(7, 2)
+        )
+
+        self.entry_dinheiro = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_dinheiro.grid(
+            row=3,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # CARTÃO ONLINE
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento cartão online:"
+        ).grid(
+            row=4,
+            column=0,
+            sticky="w",
+            pady=(7, 2)
+        )
+
+        self.entry_cartao_online = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_cartao_online.grid(
+            row=5,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # PAYPAY
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento PayPay online:"
+        ).grid(
+            row=6,
+            column=0,
+            sticky="w",
+            pady=(7, 2)
+        )
+
+        self.entry_paypay = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_paypay.grid(
+            row=7,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # CARTEIRA
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento carteira online:"
+        ).grid(
+            row=8,
+            column=0,
+            sticky="w",
+            pady=(7, 2)
+        )
+
+        self.entry_carteira = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_carteira.grid(
+            row=9,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # VOUCHER
+        # ------------------------------------------------------
+
+        tk.Label(
+            frame,
+            text="Pagamento Voucher / desconto 99Food:"
+        ).grid(
+            row=10,
+            column=0,
+            sticky="w",
+            pady=(7, 2)
+        )
+
+        self.entry_voucher = tk.Entry(
+            frame,
+            width=55
+        )
+
+        self.entry_voucher.grid(
+            row=11,
+            column=0,
+            sticky="we"
+        )
+
+        # ------------------------------------------------------
+        # BOTÃO
+        # ------------------------------------------------------
+
+        botao = tk.Button(
+            self.root,
+            text="CRIAR PAGAMENTOS",
+            width=25,
+            height=2,
+            command=self.criar_pagamentos
+        )
+
+        botao.pack(pady=18)
+
+    # ==========================================================
+    # CRIAR PAGAMENTOS
+    # ==========================================================
+
+    def criar_pagamentos(self):
+
+        cartao_offline = self.entry_cartao_offline.get().strip()
+        dinheiro = self.entry_dinheiro.get().strip()
+        cartao_online = self.entry_cartao_online.get().strip()
+        paypay = self.entry_paypay.get().strip()
+        carteira = self.entry_carteira.get().strip()
+        voucher = self.entry_voucher.get().strip()
+
+        # ======================================================
+        # VALIDAR TODOS OS CAMPOS
+        # ======================================================
+
+        campos = [
+            (
+                "Pagamento cartão offline",
+                cartao_offline
+            ),
+            (
+                "Pagamento dinheiro loja",
+                dinheiro
+            ),
+            (
+                "Pagamento cartão online",
+                cartao_online
+            ),
+            (
+                "Pagamento PayPay online",
+                paypay
+            ),
+            (
+                "Pagamento carteira online",
+                carteira
+            ),
+            (
+                "Pagamento Voucher / desconto 99Food",
+                voucher
+            )
+        ]
+
+        for nome, valor in campos:
+
+            if not valor:
+
+                messagebox.showwarning(
+                    "Atenção",
+                    "Informe o código para:\n\n"
+                    f"{nome}"
+                )
+
+                return
+
+        # ======================================================
+        # VERIFICAR ARQUIVO SQL
+        # ======================================================
+
+        diretorio = self.diretorio_programa()
+
+        caminho_sql = os.path.join(
+            diretorio,
+            "scripts",
+            "pagamentos_99food.sql"
+        )
+
+        if not os.path.isfile(caminho_sql):
+
+            messagebox.showerror(
+                "Arquivo não encontrado",
+                "O arquivo pagamentos_99food.sql "
+                "não foi encontrado.\n\n"
+                f"Local esperado:\n{caminho_sql}"
+            )
+
+            return
+
+        # ======================================================
+        # CONFIRMAÇÃO
+        # ======================================================
+
+        mensagem = (
+            "Confira os códigos dos pagamentos:\n\n"
+
+            f"Cartão offline: {cartao_offline}\n"
+            f"Dinheiro: {dinheiro}\n"
+            f"Cartão online: {cartao_online}\n"
+            f"PayPay: {paypay}\n"
+            f"Carteira: {carteira}\n"
+            f"Voucher 99Food: {voucher}\n\n"
+
+            "Deseja criar os pagamentos?"
+        )
+
+        resposta = messagebox.askyesno(
+            "Confirmar pagamentos",
+            mensagem
+        )
+
+        if not resposta:
+            return
+
+        cursor = None
+
+        try:
+
+            # ==================================================
+            # LER SQL
+            # ==================================================
+
+            with open(
+                caminho_sql,
+                "r",
+                encoding="utf-8"
+            ) as arquivo:
+
+                sql = arquivo.read()
+
+            # ==================================================
+            # ESCAPAR VALORES
+            # ==================================================
+
+            cartao_offline = self.escapar_sql(
+                cartao_offline
+            )
+
+            dinheiro = self.escapar_sql(
+                dinheiro
+            )
+
+            cartao_online = self.escapar_sql(
+                cartao_online
+            )
+
+            paypay = self.escapar_sql(
+                paypay
+            )
+
+            carteira = self.escapar_sql(
+                carteira
+            )
+
+            voucher = self.escapar_sql(
+                voucher
+            )
+
+            # ==================================================
+            # SUBSTITUIR MARCADORES
+            # ==================================================
+
+            sql = sql.replace(
+                "{{CARTAO_OFFLINE}}",
+                cartao_offline
+            )
+
+            sql = sql.replace(
+                "{{DINHEIRO}}",
+                dinheiro
+            )
+
+            sql = sql.replace(
+                "{{CARTAO_ONLINE}}",
+                cartao_online
+            )
+
+            sql = sql.replace(
+                "{{PAYPAY}}",
+                paypay
+            )
+
+            sql = sql.replace(
+                "{{CARTEIRA}}",
+                carteira
+            )
+
+            sql = sql.replace(
+                "{{VOUCHER}}",
+                voucher
+            )
+
+            # ==================================================
+            # VERIFICAR MARCADORES NÃO SUBSTITUÍDOS
+            # ==================================================
+
+            marcadores = [
+                "{{CARTAO_OFFLINE}}",
+                "{{DINHEIRO}}",
+                "{{CARTAO_ONLINE}}",
+                "{{PAYPAY}}",
+                "{{CARTEIRA}}",
+                "{{VOUCHER}}"
+            ]
+
+            for marcador in marcadores:
+
+                if marcador in sql:
+
+                    raise Exception(
+                        f"O marcador {marcador} "
+                        "não foi substituído."
+                    )
+
+            # ==================================================
+            # SEPARAR OS INSERTS
+            # ==================================================
+
+            comandos = [
+                comando.strip()
+                for comando in sql.split(";")
+                if comando.strip()
+            ]
+
+            if len(comandos) != 6:
+
+                raise Exception(
+                    "O arquivo pagamentos_99food.sql "
+                    f"deveria conter 6 comandos SQL, "
+                    f"mas foram encontrados {len(comandos)}."
+                )
+
+            # ==================================================
+            # EXECUTAR
+            # ==================================================
+
+            cursor = self.conexao.cursor()
+
+            for comando in comandos:
+
+                cursor.execute(comando)
+
+            # ==================================================
+            # COMMIT
+            # ==================================================
+
+            self.conexao.commit()
+
+            cursor.close()
+            cursor = None
+
+            # ==================================================
+            # SUCESSO
+            # ==================================================
+
+            nome_loja = self.nome_loja_configurada
+
+            messagebox.showinfo(
+                "Integração criada",
+
+                "A integração 99Food foi criada "
+                "com sucesso!\n\n"
+
+                f"ID da configuração: {self.novo_id}\n"
+                f"Nome da loja: {nome_loja}\n\n"
+
+                "Os 6 pagamentos também foram "
+                "configurados.\n\n"
+
+                "IMPORTANTE:\n"
+                "Reinicie o SERVIDORPEDIDOSWEB.\n\n"
+
+                "Depois da reinicialização, verifique:\n"
+                "• Se aparece 'Loja Online'\n"
+                "• Se o caixa está aberto\n"
+                "• Faça um pedido de teste pelo 99Food"
+            )
+
+        except Exception as erro:
+
+            # ==================================================
+            # ROLLBACK
+            # ==================================================
+
+            try:
+
+                self.conexao.rollback()
+
+            except Exception:
+                pass
+
+            if cursor:
+
+                try:
+                    cursor.close()
+
+                except Exception:
+                    pass
+
+            messagebox.showerror(
+                "Erro ao criar pagamentos",
+
+                "Os pagamentos NÃO foram criados.\n\n"
+
+                "A transação foi cancelada.\n\n"
+
+                f"Erro:\n{erro}"
+            )
+
+
+# ==============================================================
+# INICIAR PROGRAMA
+# ==============================================================
+
+if __name__ == "__main__":
+
+    root = tk.Tk()
+
+    app = Integrador99Food(root)
+
+    root.mainloop()
