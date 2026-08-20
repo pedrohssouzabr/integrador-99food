@@ -380,10 +380,10 @@ class Integrador99Food:
 
         botao_cardapioweb = tk.Button(
             frame, 
-            text="CardapioWeb (em breve)",
+            text="CardapioWeb",
             width=25, 
             height=2,
-            state="disabled"
+            command=self.tela_configuracao_cardapioweb
         )
 
         botao_cardapioweb.pack(pady=8)
@@ -559,6 +559,123 @@ class Integrador99Food:
     # BUSCAR PRÓXIMO ID
     # ==========================================================
 
+    def tela_configuracao_cardapioweb(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Configuração da Loja CardapioWeb",
+            font=("Arial",
+            18, "bold")
+        )
+
+        titulo.pack(pady=25)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(
+            padx=40,
+            fill="x"
+        )
+
+        # nome da loja
+
+        tk.Label(
+            frame, 
+            text="Nome da loja:"
+        ).grid(
+            row=0, 
+            column=0,
+            sticky="w",
+            pady=5
+        )
+
+        self.entry_loja_cardapioweb = tk.Entry(
+            frame, 
+            width=65
+        )
+
+        self.entry_loja_cardapioweb.grid(
+            row=1,
+            column=0,
+            sticky="we"
+        )
+
+        self.entry_loja_cardapioweb.insert(
+            0,
+            f"{self.nome_empresa} CARDAPIOWEB"
+        )
+
+        # código de integração
+
+        tk.Label(
+            frame, 
+            text="Código de integração:"
+        ).grid(
+            row=2,
+            column=0,
+            sticky="w",
+            pady=(20, 5)
+        )
+
+        tk.Label(
+            frame, 
+            text="(disponível em: Configurações > Integração > API, no site da loja)",
+            font=("Arial", 8),
+            fg="gray"
+        ).grid(
+            row=3,
+            column=0,
+            sticky="w"
+        )
+
+        self.entry_codigo_integracao = tk.Entry(
+            frame, 
+            width=65
+        )
+
+        self.entry_codigo_integracao.grid(
+            row=4, 
+            column=0,
+            sticky="we",
+            pady=(5, 0)
+        )
+
+        # botões
+
+        frame_botoes = tk.Frame(self.root)
+
+        frame_botoes.pack(pady=35)
+
+        botao_voltar = tk.Button(
+            frame_botoes, 
+            text="Voltar",
+            width=18,
+            height=2,
+            command=self.tela_escolha_integracao
+        )
+
+        botao_voltar.pack(
+            side="left",
+            padx=10
+        )
+
+        botao = tk.Button(
+            frame_botoes,
+            text="CONTINUAR",
+            width=18, 
+            height=2,
+            command=self.preparar_insert_cardapioweb
+        )
+
+        botao.pack(
+            side="left",
+            padx=10
+        )
+
+
+
     def buscar_proximo_id(self):
 
         cursor = self.conexao.cursor()
@@ -596,6 +713,81 @@ class Integrador99Food:
     # ==========================================================
     # PREPARAR INSERT DA CONFIGURAÇÃO
     # ==========================================================
+
+    def preparar_insert_cardapioweb(self):
+
+        nome_loja = self.entry_loja_cardapioweb.get().strip()
+        codigo_integracao = self.entry_codigo_integracao.get().strip()
+
+
+        if not nome_loja:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o nome da loja."
+            )
+
+            return
+
+        if not codigo_integracao:
+
+            messagebox.showwarning(
+                "Atenção",
+                "Informe o código de integração."
+            )
+
+            return
+
+        # verificar sql
+
+        diretorio = self.diretorio_programa()
+
+        caminho_sql = os.path.join(
+            diretorio,
+            "scripts",
+            "config_cardapioweb.sql"
+        )
+
+        if not os.path.isfile(caminho_sql):
+
+            messagebox.showerror(
+                "Arquivo não encontrado",
+                "O arquivo config_cardapioweb.sql não foi encontrado. \n\n"
+                f"Local esperado:\n{caminho_sql}"
+            )
+
+            return
+
+        try:
+
+            self.novo_id = self.buscar_proximo_id()
+
+            mensagem = (
+                "Confira os dados antes de continuar:\n\n"
+
+                f"ID da configuração: {self.novo_id}\n\n"
+                f"Nome da loja: {nome_loja}\n"
+                f"Código de integração: {codigo_integracao}\n\n"
+
+                "Deseja criar a configuração?"
+            )
+
+            resposta = messagebox.askyesno(
+                "Confirmar integração",
+                mensagem
+            )
+
+            if resposta:
+
+                self.executar_script_config_cardapioweb()
+
+        except Exception as erro:
+
+            messagebox.showerror(
+                "Erro",
+                "Não foi possível preparar a configuração.\n\n",
+                f"Erro:\n{erro}"
+            )
 
     def preparar_insert(self):
 
@@ -689,8 +881,120 @@ class Integrador99Food:
             )
 
     # ==========================================================
-    # EXECUTAR CONFIG_99FOOD.SQL
+    # EXECUTAR SQL
     # ==========================================================
+
+    def executar_script_config_cardapioweb(self):
+
+        cursor = None 
+
+        try:
+
+            diretorio = self.diretorio_programa()
+
+            caminho_sql = os.path.join(
+                diretorio,
+                "scripts",
+                "config_cardapioweb.sql"
+            )
+
+            with open(
+                caminho_sql,
+                "r",
+                encoding="utf-8"
+            ) as arquivo:
+
+                sql = arquivo.read()
+
+            # dados
+
+            nome_loja = self.escapar_sql(
+                self.entry_loja_cardapioweb.get().strip()
+            )
+
+            codigo_integracao = self.escapar_sql(
+                self.entry_codigo_integracao.get().strip()
+            )
+
+            # substituindo marcadores
+
+            sql = sql.replace(
+                "{{ID}}",
+                str(self.novo_id)
+            )
+
+            sql = sql.replace(
+                "{{NOME_LOJA_WEB}}",
+                nome_loja
+            )
+
+            sql = sql.replace(
+                "{{CODIGO_INTEGRACAO}}",
+                codigo_integracao
+            )
+
+            # verifica se sobrou marcador 
+
+            marcadores = [
+                "{{ID}}",
+                "{{NOME_LOJA_WEB}}",
+                "{{CODIGO_INTEGRACAO}}"
+            ]
+
+            for marcador in marcadores:
+
+                if marcador in sql:
+
+                    raise Exception(
+                        f"O marcador {marcador}"
+                        "não foi substituído."
+                    )
+
+            # executar
+
+            cursor = self.conexao.cursor()
+
+            cursor.execute(sql)
+
+            self.conexao.commit()
+
+            cursor.close()
+            cursor = None 
+
+            # sucesso
+
+            messagebox.showinfo(
+                "Sucesso",
+                "Configuração CardapioWeb criada com sucesso!\n\n"
+                f"ID: {self.novo_id}\n"
+                f"Loja: {self.entry_loja_cardapioweb.get().strip()}"
+            )
+
+            self.tela_escolha_integracao()
+
+        except Exception as erro:
+
+            try:
+
+                self.conexao.rollback()
+
+            except Exception:
+                    pass
+
+            if cursor:
+
+                try:
+                    cursor.close()
+
+                except Exception:
+                    pass
+
+            messagebox.showerror(
+                "Erro ao criar configuração",
+                "O INSERT não foi realizado.\n\n"
+                "A transação foi cancelada.\n\n"
+                f"Erro: \n{erro}"
+            )
 
     def executar_script_config(self):
 
