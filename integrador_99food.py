@@ -785,7 +785,7 @@ class Integrador99Food:
 
             messagebox.showerror(
                 "Erro",
-                "Não foi possível preparar a configuração.\n\n",
+                "Não foi possível preparar a configuração.\n\n"
                 f"Erro:\n{erro}"
             )
 
@@ -970,7 +970,13 @@ class Integrador99Food:
                 f"Loja: {self.entry_loja_cardapioweb.get().strip()}"
             )
 
-            self.tela_escolha_integracao()
+            self.nome_loja_configurada_cardapioweb = (
+                self.entry_loja_cardapioweb.get().strip()
+            )
+
+            self.tela_pagamentos_cardapioweb()
+
+            self.tela_pagamentos_cardapioweb()
 
         except Exception as erro:
 
@@ -1164,6 +1170,286 @@ class Integrador99Food:
     # ==========================================================
     # TELA DOS PAGAMENTOS
     # ==========================================================
+
+    def tela_pagamentos_cardapioweb(self):
+
+        self.limpar_tela()
+
+        titulo = tk.Label(
+            self.root,
+            text="Configuração dos Pagamentos CardapioWeb",
+            font=("Arial", 18, "bold")
+        )
+
+        titulo.pack(pady=18)
+
+        frame = tk.Frame(self.root)
+
+        frame.pack(
+            padx=40,
+            fill="x"
+        )
+
+        campos_pagamentos = [
+            ("PIX:", "entry_pix_cw"),
+            ("Vale Refeição:", "entry_vale_refeicao_cw"),
+            ("Cartão de Crédito offline:", "entry_cartao_credito_cw"),
+            ("Cartão de débito offline:", "entry_cartao_debito_cw"),
+            ("Vale alimentação offline:", "entry_vale_alimentacao_cw"),
+            ("PicPay:", "entry_picpay_cw")
+        ]
+
+        for indice, (rotulo, nome_atributo) in enumerate(campos_pagamentos):
+
+            linha_label = indice * 2 
+            linha_entry = linha_label + 1
+
+            tk.Label(
+                frame, 
+                text=rotulo
+            ).grid(
+                row=linha_label,
+                column=0,
+                sticky="w",
+                pady=(7, 2)
+            )
+
+            entry = tk.Entry(
+                frame, 
+                width=55
+            )
+
+            entry.grid(
+                row=linha_entry,
+                column=0,
+                sticky="we"
+            )
+
+            setattr(self, nome_atributo, entry)
+
+        botao = tk.Button(
+            self.root,
+            text="CRIAR PAGAMENTOS",
+            width=25,
+            height=2,
+            command=self.criar_pagamentos_cardapioweb
+        )
+
+        botao.pack(pady=18)
+
+    # pagamentos cardapioweb
+
+    def criar_pagamentos_cardapioweb(self):
+
+        pix = self.entry_pix_cw.get().strip()
+        vale_refeicao = self.entry_vale_refeicao_cw.get().strip()
+        cartao_credito = self.entry_cartao_credito_cw.get().strip()
+        cartao_debito = self.entry_cartao_debito_cw.get().strip()
+        vale_alimentacao = self.entry_vale_alimentacao_cw.get().strip()
+        picpay = self.entry_picpay_cw.get().strip()
+
+        # validar campos
+
+        campos = [
+            ("PIX", pix),
+            ("Vale refeição", vale_refeicao),
+            ("Cartão de crédito offline", cartao_credito),
+            ("Cartão de débito offline", cartao_debito),
+            ("Vale alimentação offline", vale_alimentacao),
+            ("PicPay", picpay)
+        ]
+
+        for nome, valor in campos:
+
+            if not valor:
+
+                messagebox.showwarning(
+                    "Atenção",
+                    "Informe o código para:\n\n"
+                    f"{nome}"
+                )
+
+                return
+
+
+        # verificar arquivo SQL
+
+        diretorio = self.diretorio_programa()
+
+        caminho_sql = os.path.join(
+            diretorio, 
+            "scripts",
+            "pagamentos_cardapioweb.sql"
+        )
+
+        if not os.path.isfile(caminho_sql):
+
+            messagebox.showerror(
+                "Arquivo não encontrado",
+                "O arquivo pagamentos_cardapioweb.sql "
+                "não foi encontrado.\n\n"
+                f"Local esperado:\n{caminho_sql}"
+            )
+
+            return
+
+        # confirmação 
+
+        mensagem = (
+            "Confira os códigos dos pagamentos:\n\n"
+
+            f"PIX: {pix}\n"
+            f"Vale refeição: {vale_refeicao}\n"
+            f"Cartão de crédito offline: {cartao_credito}\n"
+            f"Cartão de débito offline: {cartao_debito}\n"
+            f"Vale alimentação: {vale_alimentacao}\n"
+            f"PicPay: {picpay}\n"
+
+            "Deseja criar os pagamentos?"
+        )
+
+        resposta = messagebox.askyesno(
+            "Confirmar pagamentos",
+            mensagem
+        )
+
+        if not resposta:
+            return
+
+        cursor = None
+
+        try:
+
+            with open(
+                caminho_sql,
+                "r",
+                encoding="utf-8"
+            ) as arquivo:
+
+                sql = arquivo.read()
+
+            # escapar valores
+
+            pix = self.escapar_sql(pix)
+            vale_refeicao = self.escapar_sql(vale_refeicao)
+            cartao_credito = self.escapar_sql(cartao_credito)
+            cartao_debito = self.escapar_sql(cartao_debito)
+            vale_alimentacao = self.escapar_sql(vale_alimentacao)
+            picpay = self.escapar_sql(picpay)
+
+            #substituir marcadores 
+
+            sql = sql.replace("{{PIX}}", pix)
+            sql = sql.replace("{{VALE_REFEICAO}}", vale_refeicao)
+            sql = sql.replace("{{CARTAO_CREDITO}}", cartao_credito)
+            sql = sql.replace("{{CARTAO_DEBITO}}", cartao_debito)
+            sql = sql.replace("{{VALE_ALIMENTACAO}}", vale_alimentacao)
+            sql = sql.replace("{{PICPAY}}", picpay)
+
+            # verificar marcardores não substituídos 
+
+            marcadores = [
+                "{{PIX}}",
+                "{{VALE_REFEICAO}}",
+                "{{CARTAO_CREDITO}}",
+                "{{CARTAO_DEBITO}}",
+                "{{VALE_ALIMENTACAO}}",
+                "{{PICPAY}}"
+            ]
+
+            for marcador in marcadores:
+
+                if marcador in sql:
+
+                    raise Exception(
+                        f"O marcador: {marcador}"
+                        "não foi substituído."
+                    )
+
+
+            # separar os inserts
+
+            comandos = [
+                comando.strip()
+                for comando in sql.split(";")
+                if comando.strip()
+            ]
+
+            if len(comandos) != 6:
+
+                raise Exception(
+                    "O arquivo pagamentos_cardapioweb.sql "
+                    f"deveria conter 6 comandos SQL, "
+                    f"mas foram encontrados {len(comandos)}."
+                )
+
+            # executar 
+
+            cursor = self.conexao.cursor()
+
+            for comando in comandos:
+
+                cursor.execute(comando)
+
+            # commit
+
+            self.conexao.commit()
+
+            cursor.close()
+            cursor = None
+
+            # sucesso
+
+            nome_loja = self.nome_loja_configurada_cardapioweb
+
+            messagebox.showinfo(
+                "Integração criada",
+
+                "A integração CardapioWeb foi criada "
+                "com sucesso!\n\n"
+
+                f"ID da configuração: {self.novo_id}\n"
+                f"Nome da loja: {nome_loja}\n\n"
+
+                "Os 6 pagamentos também foram "
+                "configurados."
+            )
+
+            self.tela_escolha_integracao()
+
+        except Exception as erro:
+
+            # rollback
+
+            try:
+
+                self.conexao.rollback()
+
+            except Exception:
+                pass
+
+            if cursor:
+
+                try:
+                    cursor.close()
+
+                except Exception:
+                    pass
+
+            messagebox.showerror(
+                "Erro ao criar pagamentos",
+
+                "Os pagamentos NÃO foram criados.\n\n"
+
+                "A transação foi cancelada.\n\n"
+
+                f"Erro:\n{erro}"
+            )
+
+
+
+
+    # pagamentos 99food
 
     def tela_pagamentos(self):
 
