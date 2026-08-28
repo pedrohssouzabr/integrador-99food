@@ -12,7 +12,7 @@ class Integrador99Food:
 
         self.root = root
 
-        self.root.title("Integrador 99Food")
+        self.root.title("Integrador Geral")
         self.root.geometry("650x520")
         self.root.resizable(False, False)
 
@@ -129,7 +129,7 @@ class Integrador99Food:
 
         titulo = tk.Label(
             self.root,
-            text="Integração 99Food",
+            text="Integrador Geral",
             font=("Arial", 20, "bold")
         )
 
@@ -675,6 +675,37 @@ class Integrador99Food:
         )
 
 
+    def verificar_integracao_ativa(self, cli_webservice):
+
+        cursor = self.conexao.cursor()
+
+        try:
+
+            cursor.execute(
+                """
+                SELECT ID, NOME_LOJA_WEB 
+                FROM CONFIG_PEDIDOSWEB
+                WHERE CLI_WEBSERVICE = ?
+                AND ATIVADO = 'S'
+                """,
+                (cli_webservice,)
+            )
+
+            resultado = cursor.fetchone()
+
+            if resultado:
+
+                return {
+                    "id": resultado[0],
+                    "nome_loja": resultado[1]
+                }
+
+            return None
+
+        finally:
+
+            cursor.close()
+
 
     def buscar_proximo_id(self):
 
@@ -737,6 +768,27 @@ class Integrador99Food:
             )
 
             return
+
+        integracao_existente = self.verificar_integracao_ativa(
+            "CARDAPIOWEB"
+        )
+
+        if integracao_existente:
+
+            continuar = messagebox.askyesno(
+                "Integração já existe",
+
+                "Já existe uma integração CardapioWeb ativa "
+                "para esta empresa:\n\n"
+
+                f"ID: {integracao_existente['id']}\n"
+                f"Loja: {integracao_existente['nome_loja']}\n\n"
+
+                "Deseja criar uma nova mesmo assim?"
+            )
+
+            if not continuar:
+                return
 
         # verificar sql
 
@@ -825,6 +877,27 @@ class Integrador99Food:
             )
 
             return
+
+        integracao_existente = self.verificar_integracao_ativa(
+            "99FOOD"
+        )
+
+        if integracao_existente:
+
+            continuar = messagebox.askyesno(
+                "Integração já existe",
+
+                "Já existe uma integração 99food ativa "
+                "para esta empresa:\n\n"
+
+                f"ID: {integracao_existente['id']}\n"
+                f"Loja: {integracao_existente['nome_loja']}\n\n"
+
+                "Deseja criar uma nova mesmo assim?"
+            )
+
+            if not continuar:
+                return
 
         # ------------------------------------------------------
         # VERIFICAR SQL
@@ -973,8 +1046,6 @@ class Integrador99Food:
             self.nome_loja_configurada_cardapioweb = (
                 self.entry_loja_cardapioweb.get().strip()
             )
-
-            self.tela_pagamentos_cardapioweb()
 
             self.tela_pagamentos_cardapioweb()
 
