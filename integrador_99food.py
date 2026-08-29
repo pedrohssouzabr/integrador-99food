@@ -6,6 +6,24 @@ import sys
 import configparser
 
 
+COR_FUNDO = "#F4F6F8"
+COR_FUNDO_CARTAO = "#FFFFFF"
+COR_PRIMARIA = "#2F6FED"
+COR_PRIMARIA_ESCURA = "#1E4FBB"
+COR_TEXTO = "#1F2937"
+COR_TEXTO_SECUNDARIO = "#6B7280"
+COR_BORDA = "#D1D5DB"
+COR_DESABILITADO = "#E5E7EB"
+COR_TEXTO_DESABILITADO = "#9CA3AF"
+
+FONTE_TITULO = ("Segoe UI", 20, "bold")
+FONTE_SUBTITULO = ("Seoge UI", 13, "bold")
+FONTE_LABEL = ("Segoe UI", 10)
+FONTE_LABEL_SECUNDARIA = ("Segoe UI", 8)
+FONTE_BOTAO = ("Segoe UI", 10, "bold")
+FONTE_ENTRY = ("Segoe UI", 10)
+
+
 class Integrador99Food:
 
     def __init__(self, root):
@@ -15,6 +33,7 @@ class Integrador99Food:
         self.root.title("Integrador Geral")
         self.root.geometry("650x520")
         self.root.resizable(False, False)
+        self.root.configure(bg=COR_FUNDO)
 
         self.conexao = None
         self.nome_empresa = ""
@@ -110,6 +129,97 @@ class Integrador99Food:
 
         self.root.destroy()
 
+    # helpers de estilo 
+
+    def criar_titulo(self, texto, tamanho="grande"):
+
+        fonte = FONTE_TITULO if tamanho == "grande" else FONTE_SUBTITULO
+
+        return tk.Label(
+            self.root,
+            text=texto,
+            font=fonte, 
+            bg=COR_FUNDO,
+            fg=COR_TEXTO
+        )
+
+    def criar_label(self, master, texto, secundaria=False):
+
+        return tk.Label(
+            master, 
+            text=texto,
+            font=FONTE_LABEL_SECUNDARIA if secundaria else FONTE_LABEL,
+            bg=COR_FUNDO,
+            fg=COR_TEXTO_SECUNDARIO if secundaria else COR_TEXTO
+        )
+
+    def criar_entry(self, master, width=65, show=None):
+
+        return tk.Entry(
+            master,
+            width=width,
+            font=FONTE_ENTRY,
+            relief="solid",
+            bd=1,
+            highlightthickness=1,
+            highlightcolor=COR_PRIMARIA,
+            highlightbackground=COR_BORDA,
+            show=show
+        )
+
+    def criar_botao(self, master, texto, comando, width=22, altura=2, estilo="primario"):
+
+        if estilo == "primario":
+
+            return tk.Button(
+                master,
+                text=texto,
+                width=width,
+                height=altura,
+                font=FONTE_BOTAO,
+                bg=COR_PRIMARIA,
+                fg="white",
+                activebackground=COR_PRIMARIA_ESCURA,
+                activeforeground="white",
+                relief="flat",
+                cursor="hand2",
+                command=comando
+            )
+
+        elif estilo == "secundario":
+
+            return tk.Button(
+                master, 
+                text=texto,
+                width=width,
+                height=altura,
+                font=FONTE_BOTAO,
+                bg=COR_FUNDO_CARTAO,
+                fg=COR_PRIMARIA,
+                activebackground=COR_FUNDO,
+                activeforeground=COR_PRIMARIA_ESCURA,
+                relief="solid",
+                bd=1,
+                cursor="hand2",
+                command=comando
+            )
+
+        else: # desabilitado
+            
+            return tk.Button(
+                master,
+                text=texto,
+                width=width,
+                height=altura,
+                font=FONTE_BOTAO,
+                bg=COR_DESABILITADO,
+                fg=COR_TEXTO_DESABILITADO,
+                relief="flat",
+                state="disabled"
+            )
+
+
+
     # ==========================================================
     # LIMPAR TELA
     # ==========================================================
@@ -127,28 +237,22 @@ class Integrador99Food:
 
         self.limpar_tela()
 
-        titulo = tk.Label(
+        titulo = self.criar_titulo("Integrador Geral")
+
+        titulo.pack(pady=(30, 25))
+
+        frame = tk.Frame(
             self.root,
-            text="Integrador Geral",
-            font=("Arial", 20, "bold")
+            bg=COR_FUNDO
         )
 
-        titulo.pack(pady=25)
+        frame.pack()
 
-        frame = tk.Frame(self.root)
+        # banco
 
-        frame.pack(
-            padx=40,
-            fill="x"
-        )
-
-        # ------------------------------------------------------
-        # BANCO
-        # ------------------------------------------------------
-
-        tk.Label(
-            frame,
-            text="Caminho do banco Firebird:"
+        self.criar_label(
+            frame, 
+            "Caminho do banco Firebird:"
         ).grid(
             row=0,
             column=0,
@@ -156,10 +260,7 @@ class Integrador99Food:
             pady=5
         )
 
-        self.entry_banco = tk.Entry(
-            frame,
-            width=65
-        )
+        self.entry_banco = self.criar_entry(frame)
 
         self.entry_banco.grid(
             row=1,
@@ -172,24 +273,19 @@ class Integrador99Food:
             r"C:\GOURMET\DADOS\GOURMET.FDB"
         )
 
-        # ------------------------------------------------------
         # USUÁRIO
-        # ------------------------------------------------------
 
-        tk.Label(
-            frame,
-            text="Usuário:"
+        self.criar_label(
+            frame, 
+            "Usuário:"
         ).grid(
-            row=2,
+            row=2, 
             column=0,
             sticky="w",
             pady=(15, 5)
         )
 
-        self.entry_usuario = tk.Entry(
-            frame,
-            width=65
-        )
+        self.entry_usuario = self.criar_entry(frame)
 
         self.entry_usuario.grid(
             row=3,
@@ -202,50 +298,43 @@ class Integrador99Food:
             "SYSDBA"
         )
 
-        # ------------------------------------------------------
-        # SENHA
-        # ------------------------------------------------------
+        # senha
 
-        tk.Label(
+        self.criar_label(
             frame,
-            text="Senha:"
+            "Senha:"
         ).grid(
-            row=4,
+            row=4, 
             column=0,
             sticky="w",
             pady=(15, 5)
         )
 
-        self.entry_senha = tk.Entry(
+        self.entry_senha = self.criar_entry(
             frame,
-            width=65,
             show="*"
         )
 
         self.entry_senha.grid(
-            row=5,
+            row=5, 
             column=0,
             sticky="we"
         )
 
-        # ------------------------------------------------------
-        # BOTÃO
-        # ------------------------------------------------------
+        # botão
 
-        botao = tk.Button(
+        botao = self.criar_botao(
             self.root,
-            text="TESTAR CONEXÃO",
-            width=25,
-            height=2,
-            command=self.testar_conexao
+            "TESTAR CONEXÃO",
+            self.testar_conexao,
+            width=25
         )
 
         botao.pack(pady=30)
 
-        self.label_status = tk.Label(
+        self.label_status = self.criar_label(
             self.root,
-            text="Aguardando conexão...",
-            font=("Arial", 10)
+            "Aguardando conexão..."
         )
 
         self.label_status.pack()
@@ -347,66 +436,68 @@ class Integrador99Food:
 
         self.limpar_tela()
 
-        titulo = tk.Label(
+        titulo = self.criar_titulo("Escolha a integração")
+
+        titulo.pack(pady=(30, 5))
+
+        label_empresa = self.criar_label(
+            self.root, 
+            f"Conectado: {self.nome_empresa}",
+            secundaria=True
+        )
+
+        label_empresa.pack(pady=(0, 25))
+
+        frame = tk.Frame(
             self.root,
-            text="Escolha a integração",
-            font=("Arial", 20, "bold")
+            bg=COR_FUNDO
         )
 
-        titulo.pack(pady=30)
+        frame.pack()
 
-        label_empresa = tk.Label(
-            self.root,
-            text=f"Conectado: {self.nome_empresa}",
-            font=("Arial", 10),
-            fg="gray"
-        )
+        integracoes = [
+            ("99Food", self.tela_configuracao),
+            ("CardapioWeb", self.tela_configuracao_cardapioweb),
+            ("iFood", None),
+            ("Neemo", None),
+            ("DeliveryDireto", None),
+            ("Sode", None),
+            ("Pede.aí", None),
+            ("Fidelimax", None),
+            ("AnotaAí", None),
+        ]
 
-        label_empresa.pack(pady=(0, 15))
+        for indice, (texto, comando) in enumerate(integracoes):
 
-        frame = tk.Frame(self.root)
+            linha = indice // 2
+            coluna = indice % 2
 
-        frame.pack(pady=10)
+            if comando:
 
-        botao_99food = tk.Button(
-            frame, 
-            text="99Food",
-            width=25,
-            height=2,
-            command=self.tela_configuracao
-        )
+                botao = self.criar_botao(
+                    frame, 
+                    texto,
+                    comando,
+                    estilo="primario"
+                )
 
-        botao_99food.pack(pady=8)
+            else:
 
-        botao_cardapioweb = tk.Button(
-            frame, 
-            text="CardapioWeb",
-            width=25, 
-            height=2,
-            command=self.tela_configuracao_cardapioweb
-        )
+                botao = self.criar_botao(
+                    frame, 
+                    f"{texto} (em breve)",
+                    None,
+                    estilo="desabilitado"
+                )
 
-        botao_cardapioweb.pack(pady=8)
+            botao.grid(
+                row=linha,
+                column=coluna, 
+                padx=8,
+                pady=8
+            )
 
-        botao_ifood = tk.Button(
-            frame, 
-            text="iFood (em breve)",
-            width=25,
-            height=2,
-            state="disabled"
-        )
 
-        botao_ifood.pack(pady=8)
-
-        botao_neemo = tk.Button(
-            frame, 
-            text="Neemo (em breve)",
-            width=25,
-            height=2,
-            state="disabled"
-        )
-
-        botao_neemo.pack(pady=8)
 
     # integrações ainda não implementadas
 
@@ -434,10 +525,7 @@ class Integrador99Food:
 
         frame = tk.Frame(self.root)
 
-        frame.pack(
-            padx=40,
-            fill="x"
-        )
+        frame.pack()
 
         # ------------------------------------------------------
         # NOME DA LOJA
@@ -574,10 +662,7 @@ class Integrador99Food:
 
         frame = tk.Frame(self.root)
 
-        frame.pack(
-            padx=40,
-            fill="x"
-        )
+        frame.pack()
 
         # nome da loja
 
@@ -1256,10 +1341,7 @@ class Integrador99Food:
 
         frame = tk.Frame(self.root)
 
-        frame.pack(
-            padx=40,
-            fill="x"
-        )
+        frame.pack()
 
         campos_pagamentos = [
             ("PIX:", "entry_pix_cw"),
@@ -1536,10 +1618,7 @@ class Integrador99Food:
 
         frame = tk.Frame(self.root)
 
-        frame.pack(
-            padx=40,
-            fill="x"
-        )
+        frame.pack()
 
         # ------------------------------------------------------
         # CARTÃO OFFLINE

@@ -12,6 +12,8 @@ build/
 dist/
 *.spec.bak
 
+installer/Output/
+
 # Python
 __pycache__/
 *.pyc
