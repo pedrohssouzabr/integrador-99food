@@ -4,6 +4,7 @@ import fdb
 import os
 import sys
 import configparser
+from tkinter import filedialog
 
 
 COR_FUNDO = "#F4F6F8"
@@ -260,7 +261,10 @@ class Integrador99Food:
             pady=5
         )
 
-        self.entry_banco = self.criar_entry(frame)
+        self.entry_banco = self.criar_entry(
+            frame, 
+            width=53
+        )
 
         self.entry_banco.grid(
             row=1,
@@ -271,6 +275,21 @@ class Integrador99Food:
         self.entry_banco.insert(
             0,
             r"C:\GOURMET\DADOS\GOURMET.FDB"
+        )
+
+        botao_procurar = self.criar_botao(
+            frame, 
+            "Procurar...",
+            self.procurar_caminho,
+            width=10,
+            altura=1,
+            estilo="secundario"
+        )
+
+        botao_procurar.grid(
+            row=1,
+            column=1,
+            padx=(8, 0)
         )
 
         # USUÁRIO
@@ -338,6 +357,25 @@ class Integrador99Food:
         )
 
         self.label_status.pack()
+
+
+    # procurar arquivo do banco
+
+    def procurar_caminho(self):
+
+        caminho = filedialog.askopenfilename(
+            title="Selecione o banco de dados",
+            filetypes=[
+                ("Banco Firebird", "*.fdb"),
+                ("Todos os arquivos", "*.*")
+            ]
+        )
+
+        if caminho:
+
+            self.entry_banco.delete(0, tk.END)
+
+            self.entry_banco.insert(0, caminho)
 
     # ==========================================================
     # CONECTAR AO FIREBIRD
